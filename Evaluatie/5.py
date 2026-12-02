@@ -13,7 +13,7 @@ def print_sectie(titel, output):
     print(titel)
     print("=" * 60)
     print(output)
-
+    
 
 def main():
     try:

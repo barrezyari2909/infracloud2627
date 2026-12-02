@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/style.css') }}">
+</head>
+<body>
+    <h1>login V2</h1>
+    <div>
+        <h2>User login</h1>
+        <a href="/update">wachtwoord aanpassen</a>
+        <form action="/login/v2" method="POST">
+            <label for="username">Username:</label>
+            <input type="text" id="username" name="username" required>
+            <label for="password">Password:</label>
+            <input type="password" name="password" id="password" required>
+            <input type="submit" value="login">
+        </form>
+        <hr>
+        <form method="POST" action="/signup/v2">
+            <input name="username">
+            <label for="username">Username</label>
+            <input name="password" type="password">
+            <label for="password">Password:</label>
+            <button>Submit</button>
+        </form>
+    </div>
+</body>
+</html>

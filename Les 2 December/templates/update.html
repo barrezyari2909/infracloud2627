@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Updaten van wachtwoord</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/style.css') }}">
+</head>
+<body>
+    <!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wachtwoord wijzigen</title>
+</head>
+<body>
+    <h1>Wachtwoord wijzigen</h1>
+
+    <form action="/update/v1" method="POST">
+        <h2>V1 — Plaintext (onveilig)</h2>
+        <label for="v1-username">Gebruikersnaam:</label>
+        <input type="text" id="v1-username" name="username" required>
+
+        <label for="v1-old-password">Huidig wachtwoord:</label>
+        <input type="password" id="v1-old-password" name="old_password" required>
+
+        <label for="v1-new-password">Nieuw wachtwoord:</label>
+        <input type="password" id="v1-new-password" name="new_password" required>
+
+        <button type="submit">Update V1</button>
+    </form>
+
+    <hr>
+
+    <form action="/update/v2" method="POST">
+        <h2>V2 — SHA-256 gehasht</h2>
+        <label for="v2-username">Gebruikersnaam:</label>
+        <input type="text" id="v2-username" name="username" required>
+
+        <label for="v2-old-password">Huidig wachtwoord:</label>
+        <input type="password" id="v2-old-password" name="old_password" required>
+
+        <label for="v2-new-password">Nieuw wachtwoord:</label>
+        <input type="password" id="v2-new-password" name="new_password" required>
+
+        <button type="submit">Update V2</button>
+    </form>
+
+    <hr>
+    <p><a href="/">Terug naar login</a></p>
+</body>
+</html>
+</body>
+</html>
