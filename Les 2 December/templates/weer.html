@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mijn locatie</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root { --bg:#f6f7f9; --fg:#1b2430; --muted:#5d6b7c; --accent:#0b6bcb; --card:#fff; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#12171d; --fg:#e8edf3; --muted:#9aa7b6; --accent:#5aa9f5; --card:#1b232c; }
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--fg);
+           display:flex; flex-direction:column; height:100vh; }
+    header { padding:14px 18px; background:var(--card); display:flex; gap:16px;
+             align-items:center; flex-wrap:wrap; }
+    h1 { font-size:1.1rem; margin:0; }
+    #status { color:var(--muted); font-size:.95rem; flex:1; min-width:200px; }
+    button { background:var(--accent); color:#fff; border:0; border-radius:6px;
+             padding:8px 14px; font-size:.95rem; cursor:pointer; }
+    button:focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
+    #map { flex:1; }
+    #weer { background:var(--card); padding:10px 18px; display:flex; gap:24px;
+            flex-wrap:wrap; font-size:.95rem; border-top:1px solid var(--bg); }
+    #weer div { min-width:130px; }
+    #weer .groot { font-size:1.4rem; font-weight:600; }
+    #weer .klein { color:var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Mijn locatie</h1>
+    <div id="status" role="status">Locatie ophalen…</div>
+    <button id="opnieuw">Opnieuw zoeken</button>
+  </header>
+  <div id="weer" aria-live="polite">Weer wordt geladen na het bepalen van je locatie…</div>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map("map").setView([50.85, 4.35], 7);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap-bijdragers"
+    }).addTo(map);
+
+    const statusEl = document.getElementById("status");
+    let marker, cirkel;
+
+    async function toonWeer(lat, lon) {
+      const el = document.getElementById("weer");
+      try {
+        const r = await fetch(`/api/weer?lat=${lat}&lon=${lon}`);
+        const d = await r.json();
+        if (d.error) throw new Error(d.error);
+        const dagNaam = iso => new Date(iso).toLocaleDateString("nl-BE", { weekday: "short", day: "numeric" });
+        el.innerHTML = `
+          <div>
+            <div class="groot">${Math.round(d.nu.temp)}°C</div>
+            <div>${d.nu.omschrijving}</div>
+            <div class="klein">Voelt als ${Math.round(d.nu.voelt_als)}°C · wind ${Math.round(d.nu.wind)} km/u · vocht ${d.nu.vocht}%</div>
+          </div>` + d.dagen.map(x => `
+          <div>
+            <strong>${dagNaam(x.datum)}</strong><br>
+            ${Math.round(x.min)}° / ${Math.round(x.max)}°<br>
+            <span class="klein">${x.omschrijving}, ${x.regenkans ?? 0}% regen</span>
+          </div>`).join("");
+      } catch (e) {
+        el.textContent = "Weer ophalen mislukt: " + e.message;
+      }
+    }
+
+    async function toon(lat, lon, nauwkeurigheid, bron) {
+      map.setView([lat, lon], nauwkeurigheid && nauwkeurigheid < 1000 ? 16 : 11);
+      if (marker) map.removeLayer(marker);
+      if (cirkel) map.removeLayer(cirkel);
+      marker = L.marker([lat, lon]).addTo(map);
+      if (nauwkeurigheid) cirkel = L.circle([lat, lon], { radius: nauwkeurigheid }).addTo(map);
+
+      statusEl.textContent = `${bron}: ${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+      toonWeer(lat, lon);
+      try {
+        const r = await fetch(`/api/adres?lat=${lat}&lon=${lon}`);
+        const d = await r.json();
+        if (d.adres) {
+          statusEl.textContent = `${d.adres} (${bron})`;
+          marker.bindPopup(d.adres).openPopup();
+        }
+      } catch (e) { /* adres is optioneel */ }
+    }
+
+    async function viaIp(reden) {
+      statusEl.textContent = `${reden} Grove locatie via IP ophalen…`;
+      try {
+        const r = await fetch("/api/ip-locatie");
+        const d = await r.json();
+        if (d.error) throw new Error(d.error);
+        toon(d.lat, d.lon, 5000, "Geschat via IP");
+      } catch (e) {
+        statusEl.textContent = "Locatie bepalen is mislukt: " + e.message;
+      }
+    }
+
+    function zoek() {
+      statusEl.textContent = "Locatie ophalen…";
+      if (!navigator.geolocation) return viaIp("Geen GPS-ondersteuning.");
+      navigator.geolocation.getCurrentPosition(
+        pos => toon(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, "GPS/browser"),
+        err => viaIp(err.code === 1 ? "Toestemming geweigerd." : "Browserlocatie niet beschikbaar."),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    document.getElementById("opnieuw").addEventListener("click", zoek);
+    zoek();
+  </script>
+</body>
+</html>
